@@ -33,3 +33,31 @@ If any of these are different, change the matching parameter in `make_case.py` a
 
 ## C3
 Rev B moves C3 2.5 mm toward the top of the board, so its 5 mm body (y 12.5 to 17.5 mm) is about 0.8 mm clear of the CC1101 module's edge (about y 18.3 mm, measured from photos). It can stand upright (11.5 mm, under the 18 mm lid). On a rev A board, C3 sits partly under the module: lay it on its side with the body pointing toward the top of the board.
+
+## Soldered variant (no female sockets)
+Files in `soldered/`: `case_base.stl`, `case_lid.stl`, `cc1101_shim.stl` (plus STEP files, `case_assembly.step`, `case_report.json` and `case_preview.png`). Generate them with `python make_case.py soldered`.
+
+Use this set when the ESP32 DevKit's and the CC1101's own male headers are soldered straight into the carrier, and the capacitors are left off or laid on their sides. Each module then sits on its header's 2.5 mm plastic spacer, 8.5 mm lower than on sockets.
+
+| | Socketed (`case/`) | Soldered (`case/soldered/`) |
+|---|---|---|
+| Outer size | 101.8 x 61.8 x 29.6 mm | 101.8 x 61.8 x 23.6 mm |
+| Standoffs (floor to board) | 5 mm | 7 mm (room for the long pin ends) |
+| Board top to lid | 18 mm | 10 mm (C1 lying down is the tallest part, 1.5 mm under the lid; ESP32 shield 2.1 mm; SMA flange 2.2 mm under the lid's antenna pocket) |
+| Screws | 4 x M3 x 25 mm | 4 x M3 x 16 mm (3.4 mm into the insert) |
+| Heat-set inserts | 4 x M3, about 4.6 mm OD x 5.7 mm | same |
+
+The 7 mm standoffs are there for the long pin ends. If you trim every pin end to about 2 mm under the carrier, `STANDOFF_H` can drop to 4 mm for a 20.6 mm tall case; the M3 x 16 screws stay the same. Set `TAIL_ESP` / `TAIL_CC` in `make_case.py` to your trimmed length too, or the clearance check will flag the pin ends.
+
+### Before you solder
+1. **CC1101 shim.** Print `cc1101_shim.stl` (5.6 x 10.7 x 1.5 mm, 2x4 holes). Slip it over the CC1101's pins, between the header spacer and the carrier, then solder. It lifts the module 1.5 mm so the antenna's SMA nut clears the carrier's right edge, by about 0.9 mm. Without it, the nut (8 mm hex) would rub on the board edge by about 0.6 mm.
+2. **Capacitors on their sides (or left off).** Solder each with its leads long and bend it 90 degrees just above the board. Standing up, C1 and C3 would not fit under the 10 mm lid, and C4 would sit under the CC1101 module.
+   - C1 (D8 x 12.5 mm): body along the left edge, toward the top of the board (about 8.5 mm tall).
+   - C2: bend it flat toward the left, between C1's leads and the ESP32 (about 3 mm tall).
+   - C3 (D5 x 11.5 mm): body toward the top edge of the board (about 5.5 mm tall).
+   - C4: bend it flat toward the top of the board, away from the CC1101 module (about 3 mm tall).
+3. **Polarity.** Check C1's and C3's + lead (square pad) before bending; the stripe is harder to see once they are flat.
+4. **Pin ends.** The long ends of the male headers stick out about 4.4 mm under the carrier (2.9 mm for the CC1101 with the shim). The 7 mm standoffs leave about 2.6 mm to the floor, but trimming the ends to about 3 mm after soldering is good practice.
+5. **Solder after fitting.** Soldered modules can't be unplugged. Do the 1:1 print fit check first.
+
+Assumptions (also in `make_case.py`): the header spacer is 2.5 mm and the pins extend 6 mm below it on both modules. Pin lengths vary between header makers, so measure yours.
