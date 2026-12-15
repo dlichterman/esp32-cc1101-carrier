@@ -7,16 +7,28 @@ Open `esp32_cc1101_carrier.kicad_pro` in KiCad 10 (rev B files are saved in KiCa
 Project-local libraries are in `libs/` (VictorLamoine ESP32_DevKit_V1_DOIT symbol + footprint + STEP, BSD-with-attribution, see libs/VL_LICENSE.txt).
 `build.py` regenerates everything (run with the python that has `pcbnew`; works with KiCad 7 and 10). On Windows set `KICAD_FP_DIR` / `KICAD_SYM_DIR` to KiCad's `share/kicad/footprints` and `share/kicad/symbols`.
 
-| Signal | ESP32 GPIO | CC1101 header pin |
-|---|---|---|
-| SCK  | 18 | 5 |
-| MOSI | 23 | 6 |
-| MISO | 19 | 7 |
-| CSN  | 22 | 4 |
-| GDO0 | 21 | 3 |
-| VCC  | 3V3 | 2 |
-| GND  | GND | 1 |
-GDO2 (pin 8) -> GPIO4 (not a strapping pin). None of the GPIOs used are strapping pins, so boot behaviour is unaffected.
+## Pin map
+
+| CC1101 header pin | Signal | ESP32 pin | Notes |
+|---|---|---|---|
+| 1 | GND  | GND    | |
+| 2 | VCC  | 3V3    | 3.3 V only |
+| 3 | GDO0 | GPIO21 | General-purpose CC1101 output |
+| 4 | CSN  | GPIO22 | SPI chip select |
+| 5 | SCK  | GPIO18 | SPI clock (VSPI) |
+| 6 | MOSI | GPIO23 | SPI data, ESP32 -> CC1101 (VSPI) |
+| 7 | MISO | GPIO19 | SPI data, CC1101 -> ESP32 (VSPI) |
+| 8 | GDO2 | GPIO4  | Second general-purpose CC1101 output: **wired, optional** |
+
+None of these GPIOs are ESP32 strapping pins (GPIO0/2/5/12/15), so boot behaviour is unaffected.
+
+### GDO0 and GDO2 (pins 3 and 8)
+GDO0 and GDO2 are the CC1101's two general-purpose digital outputs. Firmware chooses what each one does (through the CC1101's IOCFG0 / IOCFG2 registers): for example, packet received / sent, FIFO thresholds, carrier sense, or the raw demodulated data stream.
+
+- **Both are routed on this board**: GDO0 to GPIO21 and GDO2 (header pin 8) to GPIO4. You do not need a jumper wire for either.
+- **Many setups use only GDO0** and leave GDO2 unused. GPIO4 can stay unconfigured in that case.
+- **Some implementations need GDO2 as well**, typically raw OOK/ASK receive and transmit at 433 MHz (for example, sniffing or replaying remotes): one GDO pin carries the transmit data and the other the received data. Which pin plays which role depends on the library, so set `gdo0` / `gdo2` (or the TX / RX pins) in your firmware to GPIO21 / GPIO4 to match this board.
+- **Check your breakout has pin 8.** Most 2x4 CC1101 breakouts bring out GDO2 on pin 8. Check the silkscreen on yours before relying on it.
 
 Example ESPHome SPI/CC1101 pin settings: `clk_pin: GPIO18`, `mosi_pin: GPIO23`, `miso_pin: GPIO19`, `cs_pin: GPIO22`, `gdo0_pin: GPIO21`, `gdo2_pin: GPIO4`. The pin map is set at the top of `build.py` if you need a different one for another project.
 
