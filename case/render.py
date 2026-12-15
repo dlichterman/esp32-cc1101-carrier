@@ -2,8 +2,11 @@ import trimesh, numpy as np, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-import make_case as mc
-base = trimesh.load("case_base.stl"); lid = trimesh.load("case_lid.stl")
+import os
+import make_case as mc   # set CASE_VARIANT=soldered to render case/soldered/
+P = lambda f: os.path.join(mc.OUT_DIR, f)
+base = trimesh.load(P("case_base.stl")); lid = trimesh.load(P("case_lid.stl"))
+ZB = mc.FLOOR + mc.STANDOFF_H   # carrier PCB underside
 
 def section_xy(mesh, z, ax, color, lw=1.0):
     s = mesh.section(plane_origin=[0, 0, z], plane_normal=[0, 0, 1])
@@ -19,13 +22,14 @@ def env_box(e):
     b = e.val().BoundingBox(); return b
 fig = plt.figure(figsize=(16, 12))
 # plan, z = 20 (through the tall parts)
-ax = fig.add_subplot(2, 2, 1); ax.set_aspect("equal"); ax.set_title("Plan section at z = 20 mm (case walls, standoffs/pillars, part envelopes)")
-section_xy(base, 20, ax, "#1f5fa8", 1.4); section_xy(lid, 14, ax, "#b05a00", 1.0)
+ax = fig.add_subplot(2, 2, 1); ax.set_aspect("equal"); zs = mc.Z_TOP - 6.0
+ax.set_title("Plan section at z = %.0f mm (case walls, standoffs/pillars, part envelopes)" % zs)
+section_xy(base, zs, ax, "#1f5fa8", 1.4); section_xy(lid, mc.Z_BOARD_TOP + 5.0, ax, "#b05a00", 1.0)
 ax.plot([0,95,95,0,0],[0,0,55,55,0],"g-",lw=1.2,label="PCB outline")
 cols = {"ESP32":"#c0392b","CC1101":"#8e44ad","C1":"#d68910","C2":"#7f8c8d","C3":"#d68910","C4":"#7f8c8d","SMA":"#16a085","Antenna":"#16a085"}
 for n, e in mc.env.items():
     b = env_box(e)
-    if b.zmax < 8.7 or b.zmin > 30: continue
+    if b.zmax < mc.Z_BOARD_TOP + 0.1 or b.zmin > mc.Z_TOP: continue
     c = next((v for k, v in cols.items() if n.startswith(k)), "#555")
     ax.add_patch(plt.Rectangle((b.xmin, b.ymin), b.xmax - b.xmin, b.ymax - b.ymin, fill=True, alpha=0.25, color=c))
     ax.text((b.xmin + b.xmax) / 2, (b.ymin + b.ymax) / 2, n.split(" ")[0] + (" " + n.split(" ")[1] if n.startswith(("ESP32","CC1101","C1","C3")) and len(n.split(" "))>1 else ""), fontsize=6, ha="center")
@@ -37,7 +41,7 @@ for n, e in mc.env.items():
     b = env_box(e)
     if b.ymin <= mc.cc_yc <= b.ymax:
         ax.add_patch(plt.Rectangle((b.xmin, b.zmin), b.xmax - b.xmin, b.zmax - b.zmin, alpha=0.25, color="#8e44ad" if "CC1101" in n else "#16a085" if "SMA" in n or "Antenna" in n else "#555"))
-ax.add_patch(plt.Rectangle((0, 7.0), 95, 1.6, color="green", alpha=0.6)); ax.set_xlim(-6, 106); ax.set_ylim(-1, 32)
+ax.add_patch(plt.Rectangle((0, ZB), 95, 1.6, color="green", alpha=0.6)); ax.set_xlim(-6, 106); ax.set_ylim(-1, 32)
 # front section through the USB (x = 30)
 ax = fig.add_subplot(2, 2, 3); ax.set_aspect("equal"); ax.set_title("Section along Y through the ESP32 / USB centre line (x = 30)")
 def section_yz(mesh, x, ax, color):
@@ -50,7 +54,7 @@ for n, e in mc.env.items():
     b = env_box(e)
     if b.xmin <= 30 <= b.xmax and "ESP32" in n:
         ax.add_patch(plt.Rectangle((b.ymin, b.zmin), b.ymax - b.ymin, b.zmax - b.zmin, alpha=0.25, color="#c0392b"))
-ax.add_patch(plt.Rectangle((0, 7.0), 55, 1.6, color="green", alpha=0.6)); ax.set_xlim(-6, 64); ax.set_ylim(-1, 32)
+ax.add_patch(plt.Rectangle((0, ZB), 55, 1.6, color="green", alpha=0.6)); ax.set_xlim(-6, 64); ax.set_ylim(-1, 32)
 # iso view
 def iso(mesh, ax, color, alpha=1.0):
     tri = mesh.vertices[mesh.faces]
@@ -63,5 +67,6 @@ iso(base, ax, "#4a90d9")
 lid2 = lid.copy(); lid2.apply_translation([0, 0, 22]); iso(lid2, ax, "#dddddd", 0.9)
 ax.set_xlim(-5, 105); ax.set_ylim(-20, 85); ax.set_zlim(0, 60); ax.view_init(28, -62); ax.set_box_aspect((110, 105, 60))
 ax.axis("off")
-plt.tight_layout(); plt.savefig("case_preview.png", dpi=110)
+fig.suptitle("Case variant: %s" % mc.VARIANT)
+plt.tight_layout(); plt.savefig(P("case_preview.png"), dpi=110)
 print("ok")
