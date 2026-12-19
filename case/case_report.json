@@ -10,6 +10,14 @@
  "variant": "socketed",
  "screw": "M3 x 25 mm pan head (+ M3 x 5.7 mm heat-set inserts in the 4 standoffs); 4.4 mm into the insert",
  "issues": [],
+ "wallmount_outer_mm": [
+  101.8,
+  97.0
+ ],
+ "wallmount_hole_pitch_mm": [
+  82.0,
+  82.0
+ ],
  "sma_flange_to_lid_pocket_mm": 3.2,
  "antenna_nut_above_carrier_mm": 7.0,
  "pin_ends_above_floor_mm": 2.0,
@@ -17,5 +25,6 @@
  "clearance_to_lid_mm": 1.6,
  "lid_pillar_vs_board": "pillars sit on the board top (z=8.6), standoffs under it (z=7.0)",
  "case_base_volume_cm3": 31.2,
+ "case_base_wallmount_volume_cm3": 35.9,
  "case_lid_volume_cm3": 21.4
 }
