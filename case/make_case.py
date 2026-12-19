@@ -53,6 +53,12 @@ if VARIANT == "soldered":
     CC_SHIM = 1.5      # printed shim (cc1101_shim.stl) under the CC1101 header, so that nut clears the carrier by ~0.9 mm
     SCREW_L = 16
 
+# wall-mount ears (case_base_wallmount only): four countersunk tabs level with the case floor, on the two long sides
+EAR_PITCH = 82.0                               # the holes form an 82 x 82 mm square, centred on the case
+EAR_T, EAR_R = 4.0, 7.5                        # tab thickness, radius of the rounded end
+EAR_HOLE_D, EAR_CSK_D = 4.5, 9.0               # #8 / M4 flat-head screw, 90 degree countersink
+EAR_SPREAD = 14.0                              # how far each ear widens along the wall toward the middle of the case
+
 def ky(y): return BOARD_H - y
 Z_BOARD_TOP = FLOOR + STANDOFF_H + BOARD_T
 Z_TOP = Z_BOARD_TOP + H_ABOVE
@@ -90,6 +96,27 @@ base = base.cut(usb)
 # SMA / antenna slot in the right wall, open at the top (the lid closes it)
 sma_slot_z0 = sma_zc - SMA_SLOT_W / 2
 base = base.cut(box(X1 - 0.5, cc_yc - SMA_SLOT_W / 2, sma_slot_z0, ox1 + 1, cc_yc + SMA_SLOT_W / 2, Z_TOP + 1))
+
+# ----------------------------------------------------------------- base with wall-mount ears
+EAR_HOLES = [((ox0 + ox1) / 2 + sx * EAR_PITCH / 2, (oy0 + oy1) / 2 + sy * EAR_PITCH / 2) for sx in (-1, 1) for sy in (-1, 1)]
+def tangent(px, py, cx, cy, rad, side):
+    """Point where a line from (px, py) touches the circle: the one further toward +X (side = 1) or -X (side = -1)."""
+    a, b = math.atan2(py - cy, px - cx), math.acos(rad / math.hypot(cx - px, cy - py))
+    return max(((cx + rad * math.cos(a + s * b), cy + rad * math.sin(a + s * b)) for s in (-1, 1)), key=lambda q: side * q[0])
+base_wall = base
+for (hx, hy) in EAR_HOLES:
+    sx, sy = (1 if hx > (ox0 + ox1) / 2 else -1), (1 if hy > (oy0 + oy1) / 2 else -1)
+    wy = (oy1 if sy > 0 else oy0) - sy * 1.2              # root the ear inside the wall, for a solid joint
+    p_out = ((ox1 if sx > 0 else ox0) - sx * (CORNER_R + 0.5), wy)
+    p_in = (hx - sx * (EAR_R + EAR_SPREAD), wy)
+    t_out, t_in = tangent(*p_out, hx, hy, EAR_R, sx), tangent(*p_in, hx, hy, EAR_R, -sx)
+    ear = cq.Workplane("XY").moveTo(*p_in).lineTo(*t_in).threePointArc((hx, hy + sy * EAR_R), t_out).lineTo(*p_out).close().extrude(EAR_T)
+    base_wall = base_wall.union(ear)
+for (hx, hy) in EAR_HOLES:
+    base_wall = base_wall.cut(cyl(hx, hy, -1, EAR_T + 1, EAR_HOLE_D))
+    dz = (EAR_CSK_D - EAR_HOLE_D) / 2
+    base_wall = base_wall.cut(cq.Workplane("XY").workplane(offset=EAR_T - dz).center(hx, hy).circle(EAR_HOLE_D / 2)
+                              .workplane(offset=dz).circle(EAR_CSK_D / 2).loft())
 
 # ----------------------------------------------------------------- lid
 lid = rrect(ox0, oy0, ox1, oy1, CORNER_R, Z_TOP, Z_TOP + LID_T)
@@ -172,6 +199,17 @@ if __name__ == "__main__":
             if v > 0.5: report["issues"].append("%s intersects %s by %.1f mm3" % (n, part, v))
         v = inter(e, board)
         if v > 0.5: report["issues"].append("%s intersects the carrier PCB by %.1f mm3" % (n, v))
+    # wall-mount ears: one solid, inside untouched, and room for an 11 mm bit holder and a USB-C plug body
+    if len(base_wall.solids().vals()) != 1 or not base_wall.val().isValid(): report["issues"].append("wall-mount base is not one valid solid")
+    if vol(base.cut(base_wall)) > 0.01: report["issues"].append("wall-mount ears changed the case body")
+    ears = base_wall.cut(base)
+    usb_plug = box(ESP_X - 6.5, oy0 - 30, usb_zc - 3.75, ESP_X + 6.5, oy0, usb_zc + 3.75)
+    if inter(usb_plug, ears) > 0.01: report["issues"].append("USB plug hits a wall-mount ear")
+    for (hx, hy) in EAR_HOLES:
+        driver = cyl(hx, hy, EAR_T, EAR_T + 80, 11.0)
+        if inter(driver, base) + inter(driver, lid) + inter(driver, usb_plug) > 0.01: report["issues"].append("no driver access at ear (%.1f, %.1f)" % (hx, hy))
+    bw = base_wall.val().BoundingBox()
+    report["wallmount_outer_mm"] = [round(bw.xlen, 1), round(bw.ylen, 1)]; report["wallmount_hole_pitch_mm"] = [EAR_PITCH, EAR_PITCH]
     names = list(env)
     mated = {("SMA connector", "Antenna nut (screwed on)"), ("CC1101 module PCB + parts", "SMA connector")}
     for i in range(len(names)):
@@ -188,7 +226,7 @@ if __name__ == "__main__":
     report["lid_pillar_vs_board"] = "pillars sit on the board top (z=%.1f), standoffs under it (z=%.1f)" % (Z_BOARD_TOP, FLOOR + STANDOFF_H)
     os.makedirs(OUT_DIR, exist_ok=True)
     out = lambda f: os.path.join(OUT_DIR, f)
-    parts = [("case_base", base), ("case_lid", lid)] + ([("cc1101_shim", shim)] if shim else [])
+    parts = [("case_base", base), ("case_base_wallmount", base_wall), ("case_lid", lid)] + ([("cc1101_shim", shim)] if shim else [])
     for nm, s in parts:
         cq.exporters.export(s, out(nm + ".stl"), tolerance=0.02, angularTolerance=0.1)
         cq.exporters.export(s, out(nm + ".step"))

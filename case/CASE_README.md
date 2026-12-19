@@ -34,6 +34,18 @@ If any of these are different, change the matching parameter in `make_case.py` a
 ## C3
 Rev B moves C3 2.5 mm toward the top of the board, so its 5 mm body (y 12.5 to 17.5 mm) is about 0.8 mm clear of the CC1101 module's edge (about y 18.3 mm, measured from photos). It can stand upright (11.5 mm, under the 18 mm lid). On a rev A board, C3 sits partly under the module: lay it on its side with the body pointing toward the top of the board.
 
+## Wall mounting
+To mount the case on a wall, print `case_base_wallmount.stl` instead of `case_base.stl` (there is one in `case/` and one in `case/soldered/`). It is the same base with four countersunk ears level with the floor. The lid, screws and assembly do not change.
+
+- Footprint with ears: 101.8 x 97.0 mm. Ears are 4 mm thick.
+- Holes: 4.5 mm, countersunk to 9 mm, on an **82 x 82 mm square**. Use four #8 or M4 flat-head screws, with anchors if you are not screwing into wood.
+- Print floor-down without supports, like the plain base. Use 4 walls so the ears are solid around the holes.
+- The ears are on the two long sides, clear of the USB plug and the antenna. There is room for an 11 mm bit holder beside the case.
+- Mounting with the USB side down lets the cable hang straight. The SMA connector then points sideways, so use a right-angle or hinged antenna to stand it upright.
+- Keep the antennas away from metal (studs, foil insulation, electrical boxes) where you can.
+
+The size and spacing are the `EAR_*` settings at the top of `make_case.py`.
+
 ## Soldered variant (no female sockets)
 Files in `soldered/`: `case_base.stl`, `case_lid.stl`, `cc1101_shim.stl` (plus STEP files, `case_assembly.step`, `case_report.json` and `case_preview.png`). Generate them with `python make_case.py soldered`.
 

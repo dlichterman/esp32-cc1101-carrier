@@ -34,7 +34,7 @@ Example ESPHome SPI/CC1101 pin settings: `clk_pin: GPIO18`, `mosi_pin: GPIO23`, 
 
 Fab files: `fab/` (Gerbers + separate PTH/NPTH drill files, 2 layers, 95 x 55 mm, 1.6 mm).
 
-3D-printed case: `case/` for modules plugged into female sockets, `case/soldered/` for modules soldered straight into the carrier with the capacitors left off or laid on their sides (23.6 mm tall instead of 29.6 mm, plus a small printed shim for the CC1101). See `case/CASE_README.md`.
+3D-printed case: `case/` for modules plugged into female sockets, `case/soldered/` for modules soldered straight into the carrier with the capacitors left off or laid on their sides (23.6 mm tall instead of 29.6 mm, plus a small printed shim for the CC1101). Both have an optional base with wall-mount ears (`case_base_wallmount.stl`). See `case/CASE_README.md`.
 
 ## Capacitors
 All through-hole and optional: populate only what you need.
